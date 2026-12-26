@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>facethec</title>
+<style>
+body{font-family:Arial;margin:0;background:#f0f2f5}header{background:#1877f2;color:#fff;padding:12px;position:sticky;top:0;display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:30px}.carte{background:#fff;margin:10px;padding:14px;border-radius:12px}
+input,textarea,select{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+button{background:#1877f2;color:#fff;border:0;padding:11px 14px;border-radius:8px;margin:4px 2px;font-weight:bold}
+.vert{background:#42b72a}.gris{background:#e4e6eb;color:#000}.rouge{background:#e41e3f}
+img,video{width:100%;border-radius:10px;margin-top:8px}.petit{color:#65676b;font-size:13px}
+nav{display:flex;gap:4px;padding:8px;background:#fff;position:sticky;top:58px}nav button{flex:1}
+</style></head><body>
+<header><h1>facethec</h1><select id="langue" style="width:130px" onchange="changerLangue()"></select></header>
+
+<div id="connexion" class="carte">
+<p><b>Facethec vous permet de rester en contact avec les personnes qui comptent pour vous.</b></p>
+<input id="nom" placeholder="Nom d'utilisateur">
+<input id="mdp" type="password" placeholder="Mot de passe">
+<button style="width:100%" onclick="connecter()">Se connecter</button>
+<button class="vert" style="width:100%" onclick="connecter()">Créer un nouveau compte</button>
+<p class="petit">Démo : n'importe quel nom + mot de passe. En continuant, vous acceptez notre Politique de confidentialité et nos règles : publications, photos et vidéos malsaines interdites. Respectez le droit d'auteur.</p>
+</div>
+
+<div id="app" style="display:none">
+<nav>
+<button onclick="voir('fil')">🏠 Accueil</button>
+<button onclick="voir('market')">🛒 Marketplace</button>
+<button onclick="voir('infos')">🧭 Infos</button>
+</nav>
+
+<div id="fil">
+<div class="carte">
+<b id="bonjour"></b>
+<textarea id="texte" placeholder="Quoi de neuf ? Écrivez votre publication..."></textarea>
+<input type="file" id="fichier" accept="image/*,video/*">
+<button onclick="publier()">Publier</button>
+<button class="gris" onclick="localiser()">📍 Localisation</button>
+<p class="petit" id="lieu"></p>
+</div>
+<div id="posts"></div>
+</div>
+
+<div id="market" style="display:none">
+<div class="carte"><h3>🛒 Marketplace</h3>
+<input id="mtitre" placeholder="Article à vendre">
+<input id="mprix" placeholder="Prix, ex : 10 $">
+<input type="file" id="mphoto" accept="image/*">
+<button onclick="vendre()">Mettre en vente</button></div>
+<div id="articles"></div>
+</div>
+
+<div id="infos" style="display:none">
+<div class="carte"><h3>🧭 Boussole</h3><p id="boussole">Appuyez sur le bouton</p>
+<button onclick="boussole()">Activer la boussole</button>
+<button class="gris" onclick="localiser()">📍 Ma localisation</button></div>
+
+<div class="carte"><h3>❤️ Faire un don</h3>
+<p>Soutenez FACETHEC par WhatsApp :</p>
+<a href="https://wa.me/243980058867?text=Bonjour%2C%20je%20veux%20faire%20un%20don%20%C3%A0%20FACETHEC" target="_blank">
+<button class="vert">💬 Don par WhatsApp</button></a></div>
+
+<div class="carte"><h3>🔒 Politique de confidentialité</h3>
+<p class="petit">Vos données de démo restent dans votre téléphone. Ne publiez pas d'informations privées d'autres personnes.</p>
+<h3>© Droit d'auteur</h3>
+<p class="petit">Publiez seulement vos propres photos, vidéos et textes, ou ceux que vous avez le droit de partager.</p>
+<h3>🚫 Règles</h3>
+<p class="petit">Interdits : nudité, pornographie, violence, haine, insultes graves, arnaques. Les publications malsaines sont bloquées et peuvent être signalées.</p></div>
+</div>
+</div>
+
+<script>
+const LANGUES=["Français","English","Español","Português","Deutsch","Italiano","Nederlands","Русский","العربية","中文","日本語","한국어","हिन्दी","Türkçe","Polski","Svenska","Norsk","Dansk","Suomi","Ελληνικά","Čeština","Română","Magyar","Українська","Kiswahili","Lingála","Kikongo"];
+let moi="",posts=JSON.parse(localStorage.getItem("ft_posts")||"[]"),arts=JSON.parse(localStorage.getItem("ft_arts")||"[]");
+const INTERDITS=["porn","porno","sexe","nu ","nue","viol","tuer","arnaque facile"];
+langue.innerHTML=LANGUES.map(l=>"<option>"+l+"</option>").join("");
+function changerLangue(){alert("Langue : "+langue.value)}
+function propre(t){return !INTERDITS.some(m=>t.toLowerCase().includes(m))}
+function connecter(){if(!nom.value||!mdp.value)return alert("Écris un nom et un mot de passe");
+moi=nom.value;connexion.style.display="none";app.style.display="block";
+bonjour.textContent="Bonjour "+moi+" 👋";afficher();afficherArts()}
+function voir(id){["fil","market","infos"].forEach(x=>document.getElementById(x).style.display=x==id?"block":"none")}
+function lire(f,ok){if(!f)return ok("");let r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)}
+function publier(){if(!propre(texte.value))return alert("🚫 Publication interdite : contenu malsain.");
+lire(fichier.files[0],media=>{posts.unshift({a:moi,t:texte.value,m:media,video:fichier.files[0]&&fichier.files[0].type.startsWith("video"),likes:0,com:[]});
+localStorage.setItem("ft_posts",JSON.stringify(posts));texte.value="";afficher()})}
+function afficher(){postsDiv=document.getElementById("posts");postsDiv.innerHTML=posts.map((p,i)=>
+`<div class="carte"><b>${p.a}</b><p>${p.t}</p>${p.m?(p.video?`<video controls src="${p.m}"></video>`:`<img src="${p.m}">`):""}
+<button class="gris" onclick="aimer(${i})">👍 J'aime (${p.likes})</button>
+<button class="gris" onclick="partager()">↗ Partager</button>
+<button class="rouge" onclick="signaler(${i})">🚩 Signaler</button>
+<div>${p.com.map(c=>"<p class='petit'><b>"+c.a+"</b> "+c.t+"</p>").join("")}</div>
+<input id="c${i}" placeholder="Écrire un commentaire..."><button onclick="commenter(${i})">Commenter</button></div>`).join("")}
+function aimer(i){posts[i].likes++;localStorage.setItem("ft_posts",JSON.stringify(posts));afficher()}
+function commenter(i){let v=document.getElementById("c"+i).value;if(!propre(v))return alert("🚫 Commentaire interdit.");
+posts[i].com.push({a:moi,t:v});localStorage.setItem("ft_posts",JSON.stringify(posts));afficher()}
+function signaler(i){if(confirm("Signaler et supprimer cette publication ?")){posts.splice(i,1);localStorage.setItem("ft_posts",JSON.stringify(posts));afficher()}}
+function partager(){let u=location.href,t="Découvre FACETHEC : "+u;
+if(navigator.share)navigator.share({title:"facethec",text:t,url:u});
+else window.open("https://wa.me/?text="+encodeURIComponent(t))}
+function vendre(){lire(mphoto.files[0],m=>{arts.unshift({a:moi,t:mtitre.value,p:mprix.value,m});
+localStorage.setItem("ft_arts",JSON.stringify(arts));afficherArts()})}
+function afficherArts(){articles.innerHTML=arts.map(a=>`<div class="carte"><b>${a.t}</b><p>${a.p} · par ${a.a}</p>
+${a.m?`<img src="${a.m}">`:""}<a target="_blank" href="https://wa.me/243980058867?text=${encodeURIComponent("Bonjour, je veux acheter : "+a.t+" "+a.p)}">
+<button class="vert">💬 Acheter par WhatsApp</button></a></div>`).join("")}
+function localiser(){navigator.geolocation.getCurrentPosition(p=>{
+lieu.textContent="📍 "+p.coords.latitude.toFixed(5)+", "+p.coords.longitude.toFixed(5);
+window.open("https://www.google.com/maps?q="+p.coords.latitude+","+p.coords.longitude)},
+()=>alert("Active la localisation du téléphone"))}
+function boussole(){window.addEventListener("deviceorientation",e=>{
+if(e.alpha!=null)document.getElementById("boussole").textContent="🧭 Direction : "+Math.round(e.alpha)+"°"})}
+</script></body></html>
